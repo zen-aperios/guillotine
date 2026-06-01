@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Guillotine</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Cormorant+Garamond:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script type="module" src="./guillotine.js"></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">Three.js / GSAP / Webflow-style interaction</p>
+          <h1>Guillotine</h1>
+          <p class="intro">
+            A sharp, drifting panel cut with a live menu state, soft blur transitions,
+            and a hovering follower for desktop navigation.
+          </p>
+          <button class="nav-button" type="button" aria-pressed="false">
+            Toggle menu
+          </button>
+        </div>
+
+        <div class="container u-position-relative">
+          <span class="list-follower" aria-hidden="true"></span>
+          <nav class="menu" aria-label="Demo navigation">
+            <a class="menu-text w--current" href="#">Threshold</a>
+            <a class="menu-text" href="#">Velvet</a>
+            <a class="menu-text" href="#">Relic</a>
+            <a class="menu-text" href="#">Serration</a>
+          </nav>
+        </div>
+      </section>
+
+      <section class="stage-section">
+        <div class="jagged-wrap">
+          <canvas id="stage"></canvas>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
