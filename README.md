@@ -1,14 +1,15 @@
 # guillotine
 
-Three.js guillotine panel demo with GSAP text blur toggles and a desktop follower nav.
+Three.js guillotine panel demo with the exact Webflow snippet preserved from the source paste.
 
 ## Files
 
 - `index.html` standalone demo page
 - `style.css` demo styles
-- `guillotine.js` source module
+- `guillotine.js` exact source module body from the pasted snippet
 - `guillotine.min.js` minified module build
 - `all.html` single-file reference page
+- `webflow-snippet.html` verbatim Webflow embed snippet
 
 ## CDN Reference
 

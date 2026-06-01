@@ -17,93 +17,7 @@ const cfg = {
   panelColor: "#1b1c1e"
 };
 
-function initMenuBlur() {
-  const targets = ".menu-text";
-  const button = document.querySelector(".nav-button");
-  if (!button || !window.gsap) return;
-
-  let wasActive = button.classList.contains("active");
-
-  const sync = () => {
-    const isActive = button.classList.contains("active");
-    if (isActive === wasActive) return;
-
-    wasActive = isActive;
-
-    if (isActive) {
-      gsap.killTweensOf(targets);
-      gsap.set(targets, { filter: "blur(10px)", opacity: 0 });
-      gsap.to(targets, {
-        filter: "blur(0px)",
-        opacity: 1,
-        duration: 2.5,
-        delay: 0.8,
-        ease: "power3.out",
-        stagger: 0.15
-      });
-      return;
-    }
-
-    gsap.killTweensOf(targets);
-    gsap.to(targets, {
-      filter: "blur(10px)",
-      opacity: 0,
-      duration: 0.35,
-      ease: "power2.in",
-      stagger: { each: 0.05, from: "end" }
-    });
-  };
-
-  button.addEventListener("click", () => {
-    const next = !button.classList.contains("active");
-    button.classList.toggle("active", next);
-    button.setAttribute("aria-pressed", String(next));
-    requestAnimationFrame(sync);
-  });
-
-  new MutationObserver(sync).observe(button, {
-    attributes: true,
-    attributeFilter: ["class"]
-  });
-}
-
-function initFollower() {
-  if (window.matchMedia("(max-width: 767px)").matches) return;
-
-  const follower = document.querySelector(".list-follower");
-  const links = Array.from(document.querySelectorAll(".menu-text"));
-  const container = document.querySelector(".container.u-position-relative");
-  if (!follower || !links.length || !container) return;
-
-  const baseLink = document.querySelector(".menu-text.w--current") || links[0];
-
-  const getY = (element) => {
-    const c = container.getBoundingClientRect();
-    const r = element.getBoundingClientRect();
-    return r.top - c.top + (r.height - follower.offsetHeight) / 2;
-  };
-
-  const moveTo = (element) => {
-    follower.style.transform = `translateY(${getY(element)}px)`;
-  };
-
-  moveTo(baseLink);
-
-  links.forEach((link) => {
-    link.addEventListener("mouseenter", () => moveTo(link));
-    link.addEventListener("mouseleave", () => moveTo(baseLink));
-  });
-
-  const sync = () => {
-    const hovered = links.find((link) => link.matches(":hover"));
-    moveTo(hovered || baseLink);
-  };
-
-  window.addEventListener("resize", sync, { passive: true });
-  window.addEventListener("scroll", sync, { passive: true });
-}
-
-function initGuillotine() {
+(() => {
   const wrapper = document.querySelector(".jagged-wrap");
   const canvas = document.getElementById("stage");
   if (!wrapper || !canvas) return;
@@ -126,8 +40,8 @@ function initGuillotine() {
   let featureCenters = [];
   let featureSigns = [];
 
-  function clamp01(value) {
-    return Math.max(0, Math.min(1, value));
+  function clamp01(v) {
+    return Math.max(0, Math.min(1, v));
   }
 
   function gauss(x, center, width) {
@@ -161,7 +75,7 @@ function initGuillotine() {
     return density;
   }
 
-  function buildAdaptiveTs(segmentCount) {
+  function buildAdaptiveTs(seg) {
     const samples = 512;
     const cumulative = [];
     let total = 0;
@@ -172,16 +86,14 @@ function initGuillotine() {
       cumulative.push(total);
     }
 
-    return Array.from({ length: segmentCount + 1 }, (_, i) => {
+    return Array.from({ length: seg + 1 }, (_, i) => {
       if (i === 0) return 0;
-      if (i === segmentCount) return 1;
+      if (i === seg) return 1;
 
-      const target = (i / segmentCount) * total;
+      const target = (i / seg) * total;
       let idx = 0;
 
-      while (idx < cumulative.length - 1 && cumulative[idx] < target) {
-        idx += 1;
-      }
+      while (idx < cumulative.length - 1 && cumulative[idx] < target) idx += 1;
 
       const prevVal = cumulative[Math.max(0, idx - 1)] || 0;
       const nextVal = cumulative[idx];
@@ -193,12 +105,12 @@ function initGuillotine() {
   }
 
   function buildSeeds() {
-    const segmentCount = Math.max(8, Math.round(cfg.segments));
+    const seg = Math.max(8, Math.round(cfg.segments));
 
     buildFeatureLayout();
-    segmentTs = buildAdaptiveTs(segmentCount);
+    segmentTs = buildAdaptiveTs(seg);
 
-    segmentSeeds = Array.from({ length: segmentCount + 1 }, (_, i) => {
+    segmentSeeds = Array.from({ length: seg + 1 }, (_, i) => {
       const t = segmentTs[i];
 
       let macro = 0;
@@ -213,7 +125,7 @@ function initGuillotine() {
       return (Math.random() * 2 - 1) * 0.42 + macro + regional;
     });
 
-    driftSeeds = Array.from({ length: segmentCount + 1 }, (_, i) => {
+    driftSeeds = Array.from({ length: seg + 1 }, (_, i) => {
       const t = segmentTs[i];
       const zone = 0.7 + densityAt(t) * 0.08;
 
@@ -240,8 +152,15 @@ function initGuillotine() {
         const a = pts[i];
         const b = pts[i + 1];
 
-        const q = new THREE.Vector2(a.x * 0.75 + b.x * 0.25, a.y * 0.75 + b.y * 0.25);
-        const r = new THREE.Vector2(a.x * 0.25 + b.x * 0.75, a.y * 0.25 + b.y * 0.75);
+        const q = new THREE.Vector2(
+          a.x * 0.75 + b.x * 0.25,
+          a.y * 0.75 + b.y * 0.25
+        );
+
+        const r = new THREE.Vector2(
+          a.x * 0.25 + b.x * 0.75,
+          a.y * 0.25 + b.y * 0.75
+        );
 
         next.push(q, r);
       }
@@ -272,16 +191,16 @@ function initGuillotine() {
     pts.push(new THREE.Vector2(-halfW, topY));
     pts.push(new THREE.Vector2(halfW, topY));
 
-    const segmentCount = Math.max(8, Math.round(cfg.segments));
+    const seg = Math.max(8, Math.round(cfg.segments));
     if (
-      segmentSeeds.length !== segmentCount + 1 ||
-      driftSeeds.length !== segmentCount + 1 ||
-      segmentTs.length !== segmentCount + 1
+      segmentSeeds.length !== seg + 1 ||
+      driftSeeds.length !== seg + 1 ||
+      segmentTs.length !== seg + 1
     ) {
       buildSeeds();
     }
 
-    for (let i = 0; i <= segmentCount; i += 1) {
+    for (let i = 0; i <= seg; i += 1) {
       const t = segmentTs[i];
       const x = halfW - t * fullWidth;
       const seed = segmentSeeds[i];
@@ -294,20 +213,26 @@ function initGuillotine() {
 
       const localAmp =
         cfg.amplitude *
-        (0.55 + featureField * cfg.featureStrength * 0.65 + 0.15 * Math.sin(t * Math.PI * 2.4 + 0.3));
+        (
+          0.55 +
+          featureField * cfg.featureStrength * 0.65 +
+          0.15 * Math.sin(t * Math.PI * 2.4 + 0.3)
+        );
 
       const jag = cfg.jaggedness;
+
       const wobbleA =
-        Math.sin(t * 4.1 + time * cfg.speed * 0.22 + driftSeed.a) * localAmp * (0.02 + jag * 0.09);
+        Math.sin((t * 4.1 + time * cfg.speed * 0.22) + driftSeed.a) * localAmp * (0.02 + jag * 0.09);
       const wobbleB =
-        Math.sin(t * 7.4 - time * cfg.speed * 0.16 + driftSeed.b) * localAmp * (0.01 + jag * 0.06);
+        Math.sin((t * 7.4 - time * cfg.speed * 0.16) + driftSeed.b) * localAmp * (0.01 + jag * 0.06);
       const wobbleC =
-        Math.sin(t * 11.8 + time * cfg.speed * 0.12 + driftSeed.c) * localAmp * (0.008 + jag * 0.04);
+        Math.sin((t * 11.8 + time * cfg.speed * 0.12) + driftSeed.c) * localAmp * (0.008 + jag * 0.04);
 
       const jagOffset = seed * localAmp * cfg.chaos * (0.14 + jag * 0.46);
+
       const drift =
         Math.sin(time * cfg.speed * driftSeed.r1 + driftSeed.a) * localAmp * cfg.chaos * (0.05 + jag * 0.16) +
-        Math.sin(time * cfg.speed * driftSeed.r2 + driftSeed.b) * localAmp * cfg.chaos * (0.03 + jag * 0.1) +
+        Math.sin(time * cfg.speed * driftSeed.r2 + driftSeed.b) * localAmp * cfg.chaos * (0.03 + jag * 0.10) +
         Math.sin(time * cfg.speed * driftSeed.r3 + driftSeed.c) * localAmp * cfg.chaos * (0.02 + jag * 0.06);
 
       let y = baseY + wobbleA + wobbleB + wobbleC + jagOffset + drift;
@@ -317,9 +242,7 @@ function initGuillotine() {
     }
 
     const roundedBottom = roundPoints(bottomPts, Math.max(0, Math.round(cfg.roundPasses)));
-    for (let i = 0; i < roundedBottom.length; i += 1) {
-      pts.push(roundedBottom[i]);
-    }
+    for (let i = 0; i < roundedBottom.length; i += 1) pts.push(roundedBottom[i]);
 
     return pts;
   }
@@ -352,8 +275,8 @@ function initGuillotine() {
     const wrapTop = Math.min(vh, topPx + padPx);
     const wrapHeight = Math.max(60, wrapTop - wrapBottom);
 
-    wrapper.style.bottom = `${wrapBottom.toFixed(1)}px`;
-    wrapper.style.height = `${wrapHeight.toFixed(1)}px`;
+    wrapper.style.bottom = wrapBottom.toFixed(1) + "px";
+    wrapper.style.height = wrapHeight.toFixed(1) + "px";
   }
 
   function resize() {
@@ -385,10 +308,41 @@ function initGuillotine() {
   }
 
   requestAnimationFrame(tick);
-}
+})();
 
 document.addEventListener("DOMContentLoaded", () => {
-  initMenuBlur();
-  initFollower();
-  initGuillotine();
+  if (window.matchMedia("(max-width: 767px)").matches) return;
+
+  const follower = document.querySelector(".list-follower");
+  const links = Array.from(document.querySelectorAll(".menu-text"));
+  const container = document.querySelector(".container.u-position-relative");
+  if (!follower || !links.length || !container) return;
+
+  const baseLink = document.querySelector(".menu-text.w--current") || links[0];
+
+  const getY = (el) => {
+    const c = container.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    return r.top - c.top + (r.height - follower.offsetHeight) / 2;
+  };
+
+  const moveTo = (el) => {
+    follower.style.transform = `translateY(${getY(el)}px)`;
+  };
+
+  // Start on current
+  moveTo(baseLink);
+
+  links.forEach((link) => {
+    link.addEventListener("mouseenter", () => moveTo(link));
+    link.addEventListener("mouseleave", () => moveTo(baseLink));
+  });
+
+  const sync = () => {
+    const hovered = links.find((l) => l.matches(":hover"));
+    moveTo(hovered || baseLink);
+  };
+
+  window.addEventListener("resize", sync, { passive: true });
+  window.addEventListener("scroll", sync, { passive: true });
 });
