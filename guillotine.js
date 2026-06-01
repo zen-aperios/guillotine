@@ -1,4 +1,37 @@
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+{
+  let r = ".menu-text",
+    i = document.querySelector(".nav-button");
+  if (i && window.gsap) {
+    let t = () => i.classList.contains("active"),
+      a = t(),
+      e = () => {
+        var e = t();
+        e !== a &&
+          ((a = e)
+            ? (gsap.killTweensOf(r),
+              gsap.set(r, { filter: "blur(10px)", opacity: 0 }),
+              gsap.to(r, {
+                filter: "blur(0px)",
+                opacity: 1,
+                duration: 2.5,
+                delay: 0.8,
+                ease: "power3.out",
+                stagger: 0.15
+              }))
+            : (gsap.killTweensOf(r),
+              gsap.to(r, {
+                filter: "blur(10px)",
+                opacity: 0,
+                duration: 0.35,
+                delay: 0,
+                ease: "power2.in",
+                stagger: { each: 0.05, from: "end" }
+              })));
+      };
+    i.addEventListener("click", () => requestAnimationFrame(e)),
+      new MutationObserver(e).observe(i, { attributes: !0, attributeFilter: ["class"] });
+  }
+}
 
 const cfg = {
   panelHeight: 0.235,
